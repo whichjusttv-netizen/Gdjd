@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>🔥 Free Fire AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      background:#0d0d0d;
+      color:#fff;
+      font-family:sans-serif;
+      text-align:center;
+      padding:10px;
+    }
+    #chat {
+      max-width:600px;
+      margin:auto;
+      text-align:left;
+    }
+    .msg {
+      margin:8px;
+      padding:8px;
+      border-radius:8px;
+    }
+    .user { background:#1a1a1a; }
+    .bot { background:#262626; }
+    input, select {
+      padding:10px;
+      margin:5px;
+      width:60%;
+    }
+    button {
+      padding:10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>🔥 Free Fire AI</h2>
+
+<!-- SETTINGS -->
+<div>
+  <input id="apiKey" placeholder="Enter API Key">
+  <br>
+  <select id="model">
+    <option value="mistral/mistral-7b-instruct">Mistral</option>
+    <option value="openai/gpt-3.5-turbo">GPT-3.5</option>
+  </select>
+  <br>
+  <button onclick="saveSettings()">Save Settings</button>
+</div>
+
+<hr>
+
+<!-- CHAT -->
+<div id="chat"></div>
+
+<input id="input" placeholder="Ask anything...">
+<button onclick="send()">Send</button>
+
+<script>
+// LOAD SETTINGS
+window.onload = function() {
+  let savedKey = localStorage.getItem("apiKey");
+  let savedModel = localStorage.getItem("model");
+
+  if (savedKey) document.getElementById("apiKey").value = savedKey;
+  if (savedModel) document.getElementById("model").value = savedModel;
+};
+
+// SAVE SETTINGS
+function saveSettings() {
+  let key = document.getElementById("apiKey").value;
+  let model = document.getElementById("model").value;
+
+  if (!key) {
+    alert("Enter API Key first!");
+    return;
+  }
+
+  localStorage.setItem("apiKey", key);
+  localStorage.setItem("model", model);
+
+  alert("Saved successfully!");
+}
+
+// SEND MESSAGE
+async function send() {
+  let input = document.getElementById("input").value.trim();
+  let chat = document.getElementById("chat");
+
+  if (!input) return;
+
+  chat.innerHTML += `<div class="msg user">🧑: ${input}</div>`;
+
+  let apiKey = localStorage.getItem("apiKey");
+  let model = localStorage.getItem("model") || "mistral/mistral-7b-instruct";
+
+  if (!apiKey) {
+    chat.innerHTML += `<div class="msg bot">🤖: Please enter API key in settings.</div>`;
+    return;
+  }
+
+  // Free Fire filter
+  if (!input.toLowerCase().includes("free fire")) {
+    chat.innerHTML += `<div class="msg bot">🤖: I don’t know about that. Ask only about Free Fire.</div>`;
+    return;
+  }
+
+  try {
+    let res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + apiKey,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: model,
+        messages: [
+          {
+            role: "system",
+            content: "You are a Free Fire expert. Only answer about Free Fire."
+          },
+          {
+            role: "user",
+            content: input
+          }
+        ]
+      })
+    });
+
+    let data = await res.json();
+
+    let reply = data?.choices?.[0]?.message?.content || "Error getting response";
+
+    chat.innerHTML += `<div class="msg bot">🤖: ${reply}</div>`;
+
+  } catch (e) {
+    chat.innerHTML += `<div class="msg bot">🤖: Network error</div>`;
+  }
+}
+</script>
+
+</body>
+</html>
